@@ -83,7 +83,7 @@
                         ResetToDefaults();
                     }
 
-                    // Warm reset: Causes state-desynchronization if flag is set to 0x01
+                    // Warm reset: Causes state-desynchronization if flag is set to WarmResetFlag
                     return;
 
                 }
