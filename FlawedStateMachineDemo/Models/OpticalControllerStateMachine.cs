@@ -32,7 +32,7 @@
         private ushort _exposureInMicroseconds = 200;
         private int _thermalTickCounter;
         private int _calibrationOffset;
-        private const int WarmReset = 0x01;
+        private const int WarmResetFlag = 0x01;
 
         public void ExecuteStream(byte[] stream)
         {
@@ -77,7 +77,7 @@
                     _thermalTickCounter = 0;
 
 
-                    if (flag != WarmReset)
+                    if (flag != WarmResetFlag)
                     {
                         _state = ControllerState.Standby;
                     }
