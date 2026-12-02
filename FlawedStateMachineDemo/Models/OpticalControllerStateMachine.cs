@@ -11,16 +11,16 @@
     }
 
     public enum OpCode : byte
-    {
-        StartWarmingUp = 0x10,
-        SetInterlock = 0x11,
-        TickThermal = 0x12,
-        RunCalibration = 0x20,
-        SetExposure = 0x21,
-        ArmLaser = 0x30,
-        StartAcquisition = 0x40,
-        ReadFrame = 0x41,
-        Reset = 0xFF
+    {                               // Decimal Value
+        StartWarmingUp = 0x10,      // 16
+        SetInterlock = 0x11,        // 17
+        TickThermal = 0x12,         // 18
+        RunCalibration = 0x20,      // 32
+        SetExposure = 0x21,         // 33
+        ArmLaser = 0x30,            // 48
+        StartAcquisition = 0x40,    // 64
+        ReadFrame = 0x41,           // 65
+        Reset = 0xFF                // 255
     }
 
     public class OpticalControllerStateMachine
@@ -75,11 +75,12 @@
                     // Reset thermal tick counter
                     _thermalTickCounter = 0;
 
-                    // Causes state-desynchronization if flag is set to 0x01
                     if (flag != 0x01)
                     {
                         _state = ControllerState.Standby;
                     }
+
+                    // Causes state-desynchronization if flag is set to 0x01
                     return;
 
                 }
