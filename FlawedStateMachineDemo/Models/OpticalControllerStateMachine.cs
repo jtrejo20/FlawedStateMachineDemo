@@ -67,7 +67,7 @@
             checked
             {
                 // check for reset command, which is valid in any state,
-                // execute warm reset if flag is set to 0x01, otherwise do nothing
+                // execute warm reset if flag is set to 0x01, otherwise perform a cold reset
                 if (command == OpCode.Reset)
                 {
                     // Reset frame buffer
@@ -79,10 +79,11 @@
 
                     if (flag != WarmResetFlag)
                     {
+                        // Cold reset
                         ResetToDefaults();
                     }
 
-                    // Causes state-desynchronization if flag is set to 0x01
+                    // Warm reset: Causes state-desynchronization if flag is set to 0x01
                     return;
 
                 }
