@@ -79,7 +79,7 @@
 
                     if (flag != WarmResetFlag)
                     {
-                        _state = ControllerState.Standby;
+                        ResetToDefaults();
                     }
 
                     // Causes state-desynchronization if flag is set to 0x01
@@ -173,6 +173,16 @@
 
             }
 
+        }
+
+        private void ResetToDefaults()
+        {
+            _state = ControllerState.Standby;
+            _interlockClosed = false;
+            _frameBuffer = null;
+            _exposureInMicroseconds = 200;
+            _thermalTickCounter = 0;
+            _calibrationOffset = 0;
         }
     }
 }
