@@ -19,4 +19,4 @@ StartAcquisition -
 
 ReadFrame - 
 
-Reset - Can perform a cold reset or warm reset. A warm reset occurs only when flags == WarmResetFlag, otherwise a cold reset occurs. When a warm reset occurs, the frame buffer is cleared and interlock is set open but the controller's state is not reset. This behavior aligns with how warm reset behaves in real world scenarios such that the hardware state remains but the software's state is reset.  
+Reset - Can perform a cold reset or warm reset. A warm reset occurs only when flags == WarmResetFlag, otherwise a cold reset occurs. When a warm reset occurs, the frame buffer is cleared and the thermal ticks count is reset but the controller's state is not reset. This behavior aligns with how warm reset behaves in real world scenarios such that the hardware state remains but the software's state is reset.  
