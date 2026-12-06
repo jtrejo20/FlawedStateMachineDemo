@@ -50,7 +50,9 @@ namespace FlawedStateMachineDemo.Harnesses
                 {
                     controller.ExecuteCommand(input[offset..(offset + 4)]);
                 }
-                catch(Exception exception) when (exception is InvalidOperationException || exception is NullReferenceException)
+                catch (Exception exception) when (exception is InvalidOperationException
+                                                           or NullReferenceException
+                                                           or DivideByZeroException)
                 {
                     return ExecutionResult.TargetFault(exception, 
                                                        offset / 4, 
