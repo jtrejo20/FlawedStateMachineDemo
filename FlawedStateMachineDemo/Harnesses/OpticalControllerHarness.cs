@@ -38,6 +38,9 @@ namespace FlawedStateMachineDemo.Harnesses
         {
             var controller = new OpticalControllerStateMachine();
 
+            if (input is null)
+                return ExecutionResult.Malformed("Input cannot be null");
+
             if (input.Length % 4 != 0)
                 return ExecutionResult.Malformed("Input length is not command-aligned");
 
