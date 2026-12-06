@@ -1,4 +1,6 @@
-﻿namespace FlawedStateMachineDemo.Harnesses
+﻿using FlawedStateMachineDemo.Models;
+
+namespace FlawedStateMachineDemo.Harnesses
 {
     public sealed record ExecutionResult(bool Completed, string? Fault,
                                              byte? PixelValue, int CommandsExecuted)
@@ -34,7 +36,25 @@
     {
         public ExecutionResult Execute(byte[] input)
         {
-            return null;
+            var controller = new OpticalControllerStateMachine();
+
+            if (input.Length % 4 != 0)
+                return ExecutionResult.Malformed("Input length is not command-aligned");
+
+            for (var offset = 0; offset < input.Length; offset += 4)
+            {
+                try
+                {
+                    controller.ExecuteCommand(input[offset..(offset + 4)]);
+                }
+                catch(Exception exception)
+                {
+                    return ExecutionResult.TargetFault(exception, 
+                                                       offset / 4, 
+                                                       controller.PixelValue);
+                }
+            }
+            return ExecutionResult.Success(controller.PixelValue, input.Length / 4);
         }
     }
 }
