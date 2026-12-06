@@ -3,33 +3,33 @@
 namespace FlawedStateMachineDemo.Harnesses
 {
     public sealed record ExecutionResult(bool Completed, string? Fault,
-                                             byte? PixelValue, int CommandsExecuted)
+                                             byte? PixelValue, int CommandsCompleted)
     {
         public static ExecutionResult Malformed(string message) =>
             new(
                 Completed: false,
                 Fault: message,
                 PixelValue: null,
-                CommandsExecuted: 0);
+                CommandsCompleted: 0);
 
         public static ExecutionResult TargetFault(
             Exception exception,
-            int commandsExecuted,
+            int commandsCompleted,
             byte? pixelValue) =>
             new(
                 Completed: false,
                 Fault: exception.Message,
                 PixelValue: pixelValue,
-                CommandsExecuted: commandsExecuted);
+                CommandsCompleted: commandsCompleted);
 
         public static ExecutionResult Success(
             byte? pixelValue,
-            int commandsExecuted) =>
+            int commandsCompleted) =>
             new(
                 Completed: true,
                 Fault: null,
                 PixelValue: pixelValue,
-                CommandsExecuted: commandsExecuted);
+                CommandsCompleted: commandsCompleted);
 
     }
     public sealed class OpticalControllerHarness
