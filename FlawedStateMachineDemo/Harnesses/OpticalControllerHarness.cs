@@ -3,12 +3,14 @@
 namespace FlawedStateMachineDemo.Harnesses
 {
     public sealed record ExecutionResult(bool Completed, string? Fault,
+                                         Type? FaultType,
                                              byte? PixelValue, int CommandsCompleted)
     {
         public static ExecutionResult Malformed(string message) =>
             new(
                 Completed: false,
                 Fault: message,
+                FaultType: null,
                 PixelValue: null,
                 CommandsCompleted: 0);
 
@@ -19,6 +21,7 @@ namespace FlawedStateMachineDemo.Harnesses
             new(
                 Completed: false,
                 Fault: exception.Message,
+                FaultType: exception.GetType(),
                 PixelValue: pixelValue,
                 CommandsCompleted: commandsCompleted);
 
@@ -28,6 +31,7 @@ namespace FlawedStateMachineDemo.Harnesses
             new(
                 Completed: true,
                 Fault: null,
+                FaultType: null,
                 PixelValue: pixelValue,
                 CommandsCompleted: commandsCompleted);
 
@@ -54,8 +58,8 @@ namespace FlawedStateMachineDemo.Harnesses
                                                            or NullReferenceException
                                                            or DivideByZeroException)
                 {
-                    return ExecutionResult.TargetFault(exception, 
-                                                       offset / 4, 
+                    return ExecutionResult.TargetFault(exception,
+                                                       offset / 4,
                                                        controller.PixelValue);
                 }
             }
