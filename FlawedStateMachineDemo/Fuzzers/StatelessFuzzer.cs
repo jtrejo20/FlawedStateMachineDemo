@@ -18,7 +18,7 @@ namespace FlawedStateMachineDemo.Fuzzers
 
             var stopwatch = Stopwatch.StartNew();
             using var writer = new StreamWriter(csvOutputPath);
-            writer.WriteLine("ElapsedSeconds,TotalIterations,CrashesFound");
+            writer.WriteLine("ElapsedSeconds,TotalIterations,CrashesFound,CurrentState");
 
             byte[] commandPacket = new byte[4];
             long lastLogTime = 0;
@@ -47,7 +47,7 @@ namespace FlawedStateMachineDemo.Fuzzers
                 long currentElapsed = (long)stopwatch.Elapsed.TotalSeconds;
                 if (currentElapsed > lastLogTime)
                 {
-                    writer.WriteLine($"{currentElapsed},{totalIterations},{uniqueCrashes}");
+                    writer.WriteLine($"{currentElapsed},{totalIterations},{uniqueCrashes}, {result.State}");
                     writer.Flush();
                     lastLogTime = currentElapsed;
                     Console.Write($"."); // Visual progress anchor

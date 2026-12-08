@@ -25,7 +25,7 @@
 
     public class OpticalControllerStateMachine
     {
-        private ControllerState _state = ControllerState.Standby;
+        public ControllerState State { get; set; } = ControllerState.Standby;
 
         private bool _interlockClosed;
         private byte[]? _frameBuffer;
@@ -86,12 +86,12 @@
                     // Warm reset: Causes state-desynchronization if flag is set to WarmResetFlag
                     return;
                 }
-                switch (_state)
+                switch (State)
                 {
                     case ControllerState.Standby:
                         if (command == OpCode.StartWarmingUp)
                         {
-                            _state = ControllerState.WarmingUp;
+                            State = ControllerState.WarmingUp;
                         }
                         break;
 
@@ -108,7 +108,7 @@
                             // if # of ticks >= 3 && interlock is closed, set state to calibrating
                             if (_thermalTickCounter >= 3 && _interlockClosed)
                             {
-                                _state = ControllerState.Calibrating;
+                                State = ControllerState.Calibrating;
                             }
                         }
                         break;
@@ -117,7 +117,7 @@
                         if (command == OpCode.SetInterlock && argument == 0)
                         {
                             _interlockClosed = false;
-                            _state = ControllerState.WarmingUp;
+                            State = ControllerState.WarmingUp;
                         }
                         if (command == OpCode.RunCalibration)
                         {
@@ -125,7 +125,7 @@
                             // If argument is 0xFFFF
                             _calibrationOffset = (short)argument;
                             // Store calibration offset
-                            _state = ControllerState.Armed;
+                            State = ControllerState.Armed;
                         }
                         break;
 
@@ -141,13 +141,13 @@
                             // Interlock must be closed to start acquisition, otherwise crash the state machine
                             if (!_interlockClosed)
                             {
-                                _state = ControllerState.Fault;
+                                State = ControllerState.Fault;
                                 throw new InvalidOperationException("Crash state!");
                             }
 
                             int frameRate = 1000000 / _exposureInMicroseconds;
                             _frameBuffer = new byte[Math.Min(frameRate, 4096)];
-                            _state = ControllerState.Acquiring;
+                            State = ControllerState.Acquiring;
                         }
                         break;
 
@@ -163,7 +163,7 @@
                         {
                             // Free buffer memory
                             _frameBuffer = null;
-                            _state = ControllerState.Armed;
+                            State = ControllerState.Armed;
                         }
                         break;
 
@@ -176,7 +176,7 @@
 
         private void ResetToDefaults()
         {
-            _state = ControllerState.Standby;
+            State = ControllerState.Standby;
             _interlockClosed = false;
             _frameBuffer = null;
             _exposureInMicroseconds = 200;

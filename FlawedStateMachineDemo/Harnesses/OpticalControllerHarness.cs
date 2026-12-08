@@ -2,13 +2,16 @@
 
 namespace FlawedStateMachineDemo.Harnesses
 {
-    public sealed record ExecutionResult(bool Completed, string? Fault,
+    public sealed record ExecutionResult(bool Completed, 
+                                         ControllerState State, 
+                                         string? Fault,
                                          Type? FaultType,
-                                             byte? PixelValue, int CommandsCompleted)
+                                         byte? PixelValue, int CommandsCompleted)
     {
         public static ExecutionResult Malformed(string message) =>
             new(
                 Completed: false,
+                State: ControllerState.Standby,
                 Fault: message,
                 FaultType: null,
                 PixelValue: null,
@@ -16,20 +19,24 @@ namespace FlawedStateMachineDemo.Harnesses
 
         public static ExecutionResult TargetFault(
             Exception exception,
+            ControllerState state,
             int commandsCompleted,
             byte? pixelValue) =>
             new(
                 Completed: false,
+                State: state,
                 Fault: exception.Message,
                 FaultType: exception.GetType(),
                 PixelValue: pixelValue,
                 CommandsCompleted: commandsCompleted);
 
         public static ExecutionResult Success(
+            ControllerState state,
             byte? pixelValue,
             int commandsCompleted) =>
             new(
                 Completed: true,
+                State: state,
                 Fault: null,
                 FaultType: null,
                 PixelValue: pixelValue,
@@ -59,11 +66,12 @@ namespace FlawedStateMachineDemo.Harnesses
                                                            or DivideByZeroException)
                 {
                     return ExecutionResult.TargetFault(exception,
+                                                       controller.State,
                                                        offset / 4,
                                                        controller.PixelValue);
                 }
             }
-            return ExecutionResult.Success(controller.PixelValue, input.Length / 4);
+            return ExecutionResult.Success(controller.State, controller.PixelValue, input.Length / 4);
         }
     }
 }
