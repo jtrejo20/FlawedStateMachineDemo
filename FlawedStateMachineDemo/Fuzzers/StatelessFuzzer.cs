@@ -52,10 +52,10 @@ namespace FlawedStateMachineDemo.Fuzzers
                     lastLogTime = currentElapsed;
                     Console.Write($"."); // Visual progress anchor
                 }
-
-                stopwatch.Stop();
-                Console.WriteLine("Stateless fuzzer experiment completed");
             }
+
+            stopwatch.Stop();
+            Console.WriteLine("Stateless fuzzer experiment completed");
         }
     }
 }
