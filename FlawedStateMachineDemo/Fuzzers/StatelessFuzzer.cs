@@ -41,11 +41,21 @@ namespace FlawedStateMachineDemo.Fuzzers
                 if (!result.Completed && result.FaultType != null)
                 {
                     uniqueCrashes++;
+
+                    // Tracks when a Fault state is first encountered and logs it to the CSV output
+                    var newlyEncounteredState = string.Empty;
+                    if (unencounteredStates.Contains(result.State))
+                    {
+                        newlyEncounteredState = result.State.ToString();
+                        unencounteredStates.Remove(result.State);
+                    }
+
                     Console.WriteLine($"Crash found! Fault: {result.Fault}, Type: {result.FaultType}, PixelValue: {result.PixelValue}, CommandsCompleted: {result.CommandsCompleted}");
 
                     // Final state log entry after the controller crashes 
-                    writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueCrashes}, {result.State},{string.Empty}");
+                    writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueCrashes}, {result.State},{newlyEncounteredState}");
                     writer.Flush();
+
                     // Reset target to continue fuzzing
                     target = new OpticalControllerHarness();
                 }
