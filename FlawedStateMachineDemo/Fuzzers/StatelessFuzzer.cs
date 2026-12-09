@@ -1,4 +1,5 @@
 ﻿using FlawedStateMachineDemo.Harnesses;
+using FlawedStateMachineDemo.Models;
 using System.Diagnostics;
 
 namespace FlawedStateMachineDemo.Fuzzers
@@ -6,6 +7,8 @@ namespace FlawedStateMachineDemo.Fuzzers
     internal class StatelessFuzzer
     {
         private readonly Random _random = new Random();
+
+        private readonly List<ControllerState> unencounteredStates = Enum.GetValues<ControllerState>().ToList();
 
         public void RunExperiment(int durationInSeconds, string csvOutputPath)
         {
@@ -18,7 +21,7 @@ namespace FlawedStateMachineDemo.Fuzzers
 
             var stopwatch = Stopwatch.StartNew();
             using var writer = new StreamWriter(csvOutputPath);
-            writer.WriteLine("ElapsedSeconds,TotalIterations,CrashesFound,CurrentState");
+            writer.WriteLine("ElapsedSeconds,TotalIterations,CrashesFound,CurrentState,NewlyEncounteredState");
 
             byte[] commandPacket = new byte[4];
             long lastLogTime = 0;
@@ -48,7 +51,13 @@ namespace FlawedStateMachineDemo.Fuzzers
                 long currentElapsed = (long)stopwatch.Elapsed.TotalSeconds;
                 if (currentElapsed > lastLogTime)
                 {
-                    writer.WriteLine($"{currentElapsed},{totalIterations},{uniqueCrashes}, {result.State}");
+                    var newlyEncounteredState = string.Empty;
+                    if(!unencounteredStates.Contains(result.State))
+                    {
+                        newlyEncounteredState = result.State.ToString();
+                        unencounteredStates.Remove(result.State);
+                    }
+                    writer.WriteLine($"{currentElapsed},{totalIterations},{uniqueCrashes}, {result.State},{newlyEncounteredState}");
                     writer.Flush();
                     lastLogTime = currentElapsed;
                     Console.Write($"."); // Visual progress anchor
@@ -58,7 +67,7 @@ namespace FlawedStateMachineDemo.Fuzzers
             stopwatch.Stop();
 
             // Final log entry after the experiment duration has elapsed
-            writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueCrashes}, {result.State}");
+            writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueCrashes}, {result.State},{string.Empty}");
             writer.Flush();
 
             Console.WriteLine("Stateless fuzzer experiment completed");
