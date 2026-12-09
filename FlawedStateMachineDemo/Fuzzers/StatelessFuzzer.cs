@@ -23,6 +23,7 @@ namespace FlawedStateMachineDemo.Fuzzers
             byte[] commandPacket = new byte[4];
             long lastLogTime = 0;
 
+            ExecutionResult result = ExecutionResult.Malformed("No commands executed yet");
             while(stopwatch.Elapsed.TotalSeconds < durationInSeconds)
             {
                 totalIterations++;
@@ -31,7 +32,7 @@ namespace FlawedStateMachineDemo.Fuzzers
                 _random.NextBytes(commandPacket);
 
                 // Send off the random command packet to the target for execution
-                var result = target.Execute(commandPacket);
+                result = target.Execute(commandPacket);
 
                 // Log crash and reset target
                 if (!result.Completed && result.FaultType != null)
@@ -55,6 +56,11 @@ namespace FlawedStateMachineDemo.Fuzzers
             }
 
             stopwatch.Stop();
+
+            // Final log entry after the experiment duration has elapsed
+            writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueCrashes}, {result.State}");
+            writer.Flush();
+
             Console.WriteLine("Stateless fuzzer experiment completed");
         }
     }
