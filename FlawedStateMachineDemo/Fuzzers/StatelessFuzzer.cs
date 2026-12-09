@@ -43,6 +43,9 @@ namespace FlawedStateMachineDemo.Fuzzers
                     uniqueCrashes++;
                     Console.WriteLine($"Crash found! Fault: {result.Fault}, Type: {result.FaultType}, PixelValue: {result.PixelValue}, CommandsCompleted: {result.CommandsCompleted}");
 
+                    // Final state log entry after the controller crashes 
+                    writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueCrashes}, {result.State},{string.Empty}");
+                    writer.Flush();
                     // Reset target to continue fuzzing
                     target = new OpticalControllerHarness();
                 }
