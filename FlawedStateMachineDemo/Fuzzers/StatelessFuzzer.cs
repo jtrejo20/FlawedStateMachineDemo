@@ -54,12 +54,14 @@ namespace FlawedStateMachineDemo.Fuzzers
                 long currentElapsed = (long)stopwatch.Elapsed.TotalSeconds;
                 if (currentElapsed > lastLogTime)
                 {
+                    // Logs the newly encountered state to the CSV output if it has not been seen before
                     var newlyEncounteredState = string.Empty;
-                    if(!unencounteredStates.Contains(result.State))
+                    if(unencounteredStates.Contains(result.State))
                     {
                         newlyEncounteredState = result.State.ToString();
                         unencounteredStates.Remove(result.State);
                     }
+                    
                     writer.WriteLine($"{currentElapsed},{totalIterations},{uniqueCrashes}, {result.State},{newlyEncounteredState}");
                     writer.Flush();
                     lastLogTime = currentElapsed;
