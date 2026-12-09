@@ -40,6 +40,7 @@ namespace FlawedStateMachineDemo.Fuzzers
                 // Log crash and reset target
                 if (!result.Completed && result.FaultType != null)
                 {
+                    // Add filter to get unique crashes only, not counting the same crash multiple times
                     uniqueCrashes++;
 
                     // Tracks when a Fault state is first encountered and logs it to the CSV output
