@@ -6,6 +6,10 @@ namespace FlawedStateMachineDemo.Fuzzers
 {
     internal class StatelessFuzzer
     {
+        private const string CrashLogRecordType = "Crash";
+        private const string ProgressLogRecordType = "Progress";
+        private const string FinalLogRecordType = "Final";
+
         private readonly Random _random = new Random();
 
         private readonly List<ControllerState> unencounteredStates = Enum.GetValues<ControllerState>().ToList();
@@ -21,7 +25,7 @@ namespace FlawedStateMachineDemo.Fuzzers
 
             var stopwatch = Stopwatch.StartNew();
             using var writer = new StreamWriter(csvOutputPath);
-            writer.WriteLine("ElapsedSeconds,TotalIterations,CrashesFound,CurrentState,NewlyEncounteredState");
+            writer.WriteLine("ElapsedSeconds,TotalIterations,CrashesFound,CurrentState,NewlyEncounteredState,RecordType");
 
             byte[] commandPacket = new byte[4];
             long lastLogTime = 0;
@@ -54,7 +58,7 @@ namespace FlawedStateMachineDemo.Fuzzers
                     Console.WriteLine($"Crash found! Fault: {result.Fault}, Type: {result.FaultType}, PixelValue: {result.PixelValue}, CommandsCompleted: {result.CommandsCompleted}");
 
                     // Final state log entry after the controller crashes 
-                    writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueCrashes}, {result.State},{newlyEncounteredState}");
+                    writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueCrashes}, {result.State},{newlyEncounteredState},{CrashLogRecordType}");
                     writer.Flush();
 
                     // Reset target to continue fuzzing
@@ -73,7 +77,7 @@ namespace FlawedStateMachineDemo.Fuzzers
                         unencounteredStates.Remove(result.State);
                     }
                     
-                    writer.WriteLine($"{currentElapsed},{totalIterations},{uniqueCrashes}, {result.State},{newlyEncounteredState}");
+                    writer.WriteLine($"{currentElapsed},{totalIterations},{uniqueCrashes}, {result.State},{newlyEncounteredState},{ProgressLogRecordType}");
                     writer.Flush();
                     lastLogTime = currentElapsed;
                     Console.Write($"."); // Visual progress anchor
@@ -83,7 +87,7 @@ namespace FlawedStateMachineDemo.Fuzzers
             stopwatch.Stop();
 
             // Final log entry after the experiment duration has elapsed
-            writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueCrashes}, {result.State},{string.Empty}");
+            writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueCrashes}, {result.State},{string.Empty},{FinalLogRecordType}");
             writer.Flush();
 
             Console.WriteLine("Stateless fuzzer experiment completed");
