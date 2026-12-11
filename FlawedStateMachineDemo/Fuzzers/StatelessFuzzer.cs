@@ -40,7 +40,7 @@ namespace FlawedStateMachineDemo.Fuzzers
             {
                 totalIterations++;
 
-                // Stateless Mutation: Generate a random command packet of 4 bytes for each iteration
+                // Stateless Mutation: Generate a random command packet of MaxCommandsPerSequence commands for each iteration
                 _random.NextBytes(commandPacket);
 
                 // Send off the random command packet to the target for execution
