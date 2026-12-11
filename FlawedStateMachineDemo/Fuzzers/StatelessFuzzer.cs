@@ -14,8 +14,11 @@ namespace FlawedStateMachineDemo.Fuzzers
 
         private readonly List<ControllerState> unencounteredStates = Enum.GetValues<ControllerState>().ToList();
 
+        private HashSet<(Type, string, ControllerState, OpCode)> faultRegistry = new HashSet<(Type, string, ControllerState, OpCode)>();
+
         public void RunExperiment(int durationInSeconds, string csvOutputPath)
         {
+            faultRegistry = new HashSet<(Type, string, ControllerState, OpCode)>();
             Console.WriteLine($"Starting stateless fuzzzer experiement for {durationInSeconds} seconds...");
 
             var target = new OpticalControllerHarness();
@@ -44,9 +47,11 @@ namespace FlawedStateMachineDemo.Fuzzers
                 // Log crash and reset target
                 if (!result.Completed && result.FaultType != null)
                 {
-                    // Add filter to get unique crashes only, not counting the same crash multiple times
-                    uniqueCrashes++;
+                    var faultMessage = result.Fault ?? "Unknown fault message";
+                    if(faultRegistry.Add((result.FaultType, faultMessage, result.State, result.OpCode)))
+                    {
                         uniqueFaultSignatures++;
+                    }
 
                     // Tracks when a Fault state is first encountered and logs it to the CSV output
                     var newlyEncounteredState = string.Empty;
@@ -56,7 +61,7 @@ namespace FlawedStateMachineDemo.Fuzzers
                         unencounteredStates.Remove(result.State);
                     }
 
-                    Console.WriteLine($"Crash found! Fault: {result.Fault}, Type: {result.FaultType}, PixelValue: {result.PixelValue}, CommandsCompleted: {result.CommandsCompleted}");
+                    Console.WriteLine($"Crash found! Fault: {faultMessage}, Type: {result.FaultType}, PixelValue: {result.PixelValue}, CommandsCompleted: {result.CommandsCompleted}");
 
                     // Final state log entry after the controller crashes 
                     writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueFaultSignatures}, {result.State},{newlyEncounteredState},{CrashLogRecordType}");
