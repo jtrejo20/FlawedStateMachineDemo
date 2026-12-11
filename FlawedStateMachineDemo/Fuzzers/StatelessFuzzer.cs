@@ -9,6 +9,8 @@ namespace FlawedStateMachineDemo.Fuzzers
         private const string CrashLogRecordType = "Crash";
         private const string ProgressLogRecordType = "Progress";
         private const string FinalLogRecordType = "Final";
+        private const int  BytesPerCommand = 4;
+        private const int MaxCommandsPerSequence = 12;
 
         private readonly Random _random = new Random();
 
@@ -30,7 +32,7 @@ namespace FlawedStateMachineDemo.Fuzzers
             using var writer = new StreamWriter(csvOutputPath);
             writer.WriteLine("ElapsedSeconds,TotalIterations,UniqueFaultSignatures,CurrentState,NewlyEncounteredState,RecordType");
 
-            byte[] commandPacket = new byte[48];
+            byte[] commandPacket = new byte[MaxCommandsPerSequence * BytesPerCommand];
             long lastLogTime = 0;
 
             ExecutionResult result = ExecutionResult.Malformed("No commands executed yet");
