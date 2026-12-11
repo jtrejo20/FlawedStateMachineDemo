@@ -14,12 +14,13 @@ namespace FlawedStateMachineDemo.Fuzzers
 
         private readonly Random _random = new Random();
 
-        private readonly List<ControllerState> unencounteredStates = Enum.GetValues<ControllerState>().ToList();
+        private List<ControllerState> unencounteredStates = Enum.GetValues<ControllerState>().ToList();
 
         private HashSet<(Type, string, ControllerState, OpCode)> faultRegistry = new HashSet<(Type, string, ControllerState, OpCode)>();
 
         public void RunExperiment(int durationInSeconds, string csvOutputPath)
         {
+            unencounteredStates = Enum.GetValues<ControllerState>().ToList();
             faultRegistry = new HashSet<(Type, string, ControllerState, OpCode)>();
             Console.WriteLine($"Starting stateless fuzzzer experiement for {durationInSeconds} seconds...");
 
