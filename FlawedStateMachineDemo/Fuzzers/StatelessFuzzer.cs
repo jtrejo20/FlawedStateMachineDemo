@@ -30,7 +30,7 @@ namespace FlawedStateMachineDemo.Fuzzers
             using var writer = new StreamWriter(csvOutputPath);
             writer.WriteLine("ElapsedSeconds,TotalIterations,UniqueFaultSignatures,CurrentState,NewlyEncounteredState,RecordType");
 
-            byte[] commandPacket = new byte[4];
+            byte[] commandPacket = new byte[48];
             long lastLogTime = 0;
 
             ExecutionResult result = ExecutionResult.Malformed("No commands executed yet");
