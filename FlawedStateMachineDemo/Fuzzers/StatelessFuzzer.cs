@@ -68,8 +68,6 @@ namespace FlawedStateMachineDemo.Fuzzers
                     writer.WriteLine($"{stopwatch.Elapsed.TotalSeconds},{totalIterations},{uniqueFaultSignatures}, {result.State},{newlyEncounteredState},{CrashLogRecordType}");
                     writer.Flush();
 
-                    // Reset target to continue fuzzing
-                    target = new OpticalControllerHarness();
                 }
 
                 // Log progress every second
