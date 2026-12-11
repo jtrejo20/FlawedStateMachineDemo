@@ -36,6 +36,8 @@
 
         public byte PixelValue { get; private set; }
 
+        public OpCode LastOpCode { get; private set; }
+
         public void ExecuteStream(byte[] stream)
         {
             if (stream == null || stream.Length < 4) return;
@@ -58,7 +60,7 @@
 
             if (input == null || input.Length < 4) return;
 
-            OpCode command = (OpCode)input[0];
+            LastOpCode = (OpCode)input[0];
 
             ushort argument = (ushort)((input[1] << 8) | input[2]);
 
@@ -69,7 +71,7 @@
             {
                 // check for reset command, which is valid in any state,
                 // execute warm reset if flag is set to WarmResetFlag, otherwise perform a cold reset
-                if (command == OpCode.Reset)
+                if (LastOpCode == OpCode.Reset)
                 {
                     // Reset frame buffer
                     _frameBuffer = null;
@@ -89,18 +91,18 @@
                 switch (State)
                 {
                     case ControllerState.Standby:
-                        if (command == OpCode.StartWarmingUp)
+                        if (LastOpCode == OpCode.StartWarmingUp)
                         {
                             State = ControllerState.WarmingUp;
                         }
                         break;
 
                     case ControllerState.WarmingUp:
-                        if (command == OpCode.SetInterlock)
+                        if (LastOpCode == OpCode.SetInterlock)
                         {
                             _interlockClosed = (argument > 0);
                         }
-                        if (command == OpCode.TickThermal)
+                        if (LastOpCode == OpCode.TickThermal)
                         {
                             // Use variable to accumulate ticks
                             _thermalTickCounter++;
@@ -114,12 +116,12 @@
                         break;
 
                     case ControllerState.Calibrating:
-                        if (command == OpCode.SetInterlock && argument == 0)
+                        if (LastOpCode == OpCode.SetInterlock && argument == 0)
                         {
                             _interlockClosed = false;
                             State = ControllerState.WarmingUp;
                         }
-                        if (command == OpCode.RunCalibration)
+                        if (LastOpCode == OpCode.RunCalibration)
                         {
                             // Bug 2 (Argument/ Hardware Register Fault)
                             // If argument is 0xFFFF
@@ -130,13 +132,13 @@
                         break;
 
                     case ControllerState.Armed:
-                        if (command == OpCode.SetExposure)
+                        if (LastOpCode == OpCode.SetExposure)
                         {
                             // Bug (Zero-Exposure Fault): Setting exposure to 0 is allowed but
                             // will cause a crash state when starting acquisition
                             _exposureInMicroseconds = argument; // Assuming argument is in milliseconds
                         }
-                        else if (command == OpCode.StartAcquisition)
+                        else if (LastOpCode == OpCode.StartAcquisition)
                         {
                             // Interlock must be closed to start acquisition, otherwise crash the state machine
                             if (!_interlockClosed)
@@ -152,14 +154,14 @@
                         break;
 
                     case ControllerState.Acquiring:
-                        if (command == OpCode.ReadFrame)
+                        if (LastOpCode == OpCode.ReadFrame)
                         {
                             // Calculate pixel index based on argument and buffer size
                             int pixelIndex = argument % _frameBuffer!.Length; // Throws NullReferenceException
                             // Read pixel value from buffer and return to caller
                             PixelValue = (byte)(_frameBuffer[pixelIndex] + _calibrationOffset);
                         }
-                        else if (command == OpCode.ArmLaser)
+                        else if (LastOpCode == OpCode.ArmLaser)
                         {
                             // Free buffer memory
                             _frameBuffer = null;
