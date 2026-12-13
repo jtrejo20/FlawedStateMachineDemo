@@ -29,7 +29,7 @@ namespace FlawedStateMachineDemo.Fuzzers
 
             var stopwatch = Stopwatch.StartNew();
             using var writer = new StreamWriter(csvOutputPath);
-            writer.WriteLine("ElapsedSeconds,TotalIterations,UniqueFaultSignatures,CurrentState,NewlyEncounteredState,RecordType");
+            writer.WriteLine("ElapsedSeconds,TotalIterations,TotalCommandsExecuted,UniqueFaultSignatures,CurrentState,NewlyEncounteredState,RecordType");
 
             byte[] commandPacket = new byte[MaxCommandsPerSequence * BytesPerCommand];
             long lastLogTime = 0;
