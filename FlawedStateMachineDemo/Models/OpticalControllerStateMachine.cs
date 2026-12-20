@@ -25,19 +25,24 @@
 
     public class OpticalControllerStateMachine
     {
-        private ControllerState _state = ControllerState.Standby;
+        public ControllerState State { get; set; } = ControllerState.Standby;
 
         private bool _interlockClosed;
-        private byte[]? _frameBuffer; 
+        private byte[]? _frameBuffer;
         private ushort _exposureInMicroseconds = 200;
         private int _thermalTickCounter;
         private int _calibrationOffset;
+        private const int WarmResetFlag = 0x01;
+
+        public byte PixelValue { get; private set; }
+
+        public OpCode LastOpCode { get; private set; }
 
         public void ExecuteStream(byte[] stream)
         {
-            if(stream == null || stream.Length < 4) return;
-            
-            for(var offset = 0; offset < stream.Length; offset += 4)
+            if (stream == null || stream.Length < 4) return;
+
+            for (var offset = 0; offset < stream.Length; offset += 4)
             {
                 var command = new byte[4];
                 Array.Copy(stream, offset, command, 0, Math.Min(4, stream.Length - offset));
@@ -52,22 +57,21 @@
             // command[0] = opCode
             // command[1-2] = argument
             // command[3] = flag
-            
+
             if (input == null || input.Length < 4) return;
 
-            OpCode command = (OpCode)input[0];
+            LastOpCode = (OpCode)input[0];
 
             ushort argument = (ushort)((input[1] << 8) | input[2]);
 
             // Store flag in varable if needed
             byte flag = input[3];
 
-
             checked
             {
                 // check for reset command, which is valid in any state,
-                // execute warm reset if flag is set to 0x01, otherwise do nothing
-                if (command == OpCode.Reset)
+                // execute warm reset if flag is set to WarmResetFlag, otherwise perform a cold reset
+                if (LastOpCode == OpCode.Reset)
                 {
                     // Reset frame buffer
                     _frameBuffer = null;
@@ -75,102 +79,111 @@
                     // Reset thermal tick counter
                     _thermalTickCounter = 0;
 
-                    if (flag != 0x01)
+                    if (flag != WarmResetFlag)
                     {
-                        _state = ControllerState.Standby;
+                        // Cold reset
+                        ResetToDefaults();
                     }
 
-                    // Causes state-desynchronization if flag is set to 0x01
+                    // Warm reset: Causes state-desynchronization if flag is set to WarmResetFlag
                     return;
-
                 }
-                switch (_state)
+                switch (State)
                 {
                     case ControllerState.Standby:
-                        if (command == OpCode.StartWarmingUp)
+                        if (LastOpCode == OpCode.StartWarmingUp)
                         {
-                            _state = ControllerState.WarmingUp;
+                            State = ControllerState.WarmingUp;
                         }
                         break;
+
                     case ControllerState.WarmingUp:
-                        if(command == OpCode.SetInterlock)
+                        if (LastOpCode == OpCode.SetInterlock)
                         {
                             _interlockClosed = (argument > 0);
                         }
-                        if(command == OpCode.TickThermal)
+                        if (LastOpCode == OpCode.TickThermal)
                         {
                             // Use variable to accumulate ticks
                             _thermalTickCounter++;
 
                             // if # of ticks >= 3 && interlock is closed, set state to calibrating
-                            if(_thermalTickCounter >= 3 && _interlockClosed)
+                            if (_thermalTickCounter >= 3 && _interlockClosed)
                             {
-                                _state = ControllerState.Calibrating;
+                                State = ControllerState.Calibrating;
                             }
                         }
                         break;
 
                     case ControllerState.Calibrating:
-                        if(command == OpCode.SetInterlock && argument == 0)
+                        if (LastOpCode == OpCode.SetInterlock && argument == 0)
                         {
                             _interlockClosed = false;
-                            _state = ControllerState.WarmingUp;
+                            State = ControllerState.WarmingUp;
                         }
-                        if (command == OpCode.RunCalibration)
+                        if (LastOpCode == OpCode.RunCalibration)
                         {
                             // Bug 2 (Argument/ Hardware Register Fault)
                             // If argument is 0xFFFF
-                            _calibrationOffset = (short)argument; 
+                            _calibrationOffset = (short)argument;
                             // Store calibration offset
-                            _state = ControllerState.Armed;
+                            State = ControllerState.Armed;
                         }
                         break;
 
                     case ControllerState.Armed:
-                        if (command == OpCode.SetExposure)
+                        if (LastOpCode == OpCode.SetExposure)
                         {
                             // Bug (Zero-Exposure Fault): Setting exposure to 0 is allowed but
                             // will cause a crash state when starting acquisition
                             _exposureInMicroseconds = argument; // Assuming argument is in milliseconds
                         }
-                        else if (command == OpCode.StartAcquisition)
+                        else if (LastOpCode == OpCode.StartAcquisition)
                         {
                             // Interlock must be closed to start acquisition, otherwise crash the state machine
                             if (!_interlockClosed)
                             {
-                                _state = ControllerState.Fault;
+                                State = ControllerState.Fault;
                                 throw new InvalidOperationException("Crash state!");
                             }
 
-                            int frameRate = 1000000/ _exposureInMicroseconds; 
+                            int frameRate = 1000000 / _exposureInMicroseconds;
                             _frameBuffer = new byte[Math.Min(frameRate, 4096)];
-                            _state = ControllerState.Acquiring;
+                            State = ControllerState.Acquiring;
                         }
                         break;
 
                     case ControllerState.Acquiring:
-                        if(command == OpCode.ReadFrame)
+                        if (LastOpCode == OpCode.ReadFrame)
                         {
                             // Calculate pixel index based on argument and buffer size
                             int pixelIndex = argument % _frameBuffer!.Length; // Throws NullReferenceException
                             // Read pixel value from buffer and return to caller
-                            byte pixelValue = (byte)(_frameBuffer[pixelIndex] + _calibrationOffset);
+                            PixelValue = (byte)(_frameBuffer[pixelIndex] + _calibrationOffset);
                         }
-                        else if (command == OpCode.ArmLaser)
+                        else if (LastOpCode == OpCode.ArmLaser)
                         {
                             // Free buffer memory
                             _frameBuffer = null;
-                            _state = ControllerState.Armed;
-                        } 
+                            State = ControllerState.Armed;
+                        }
                         break;
 
                     case ControllerState.Fault:
                         // Locked until reset command is received
                         break;
                 }
-
             }
+        }
 
+        private void ResetToDefaults()
+        {
+            State = ControllerState.Standby;
+            _interlockClosed = false;
+            _frameBuffer = null;
+            _exposureInMicroseconds = 200;
+            _thermalTickCounter = 0;
+            _calibrationOffset = 0;
         }
     }
 }
